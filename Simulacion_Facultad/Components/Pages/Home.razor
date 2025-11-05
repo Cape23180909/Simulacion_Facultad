@@ -1,0 +1,224 @@
+﻿@page "/"
+@using Simulacion_Facultad.Models
+@using Simulacion_Facultad.Services
+@inject SimulacionService SimulacionService
+@rendermode InteractiveServer
+
+<PageTitle>Simulacion Facultad</PageTitle>
+
+<div class="container mt-4">
+    <h2 class="text-center mb-4">🎓 Simulador de Flujo de Estudiantes</h2>
+
+    <div class="row">
+        <div class="col-md-4">
+            <div class="card p-3 shadow-sm">
+                <h5>⚙️ Configuración</h5>
+                <hr />
+
+                <div class="form-group mb-2">
+                    <label>🎓 Nuevos Estudiantes por A&ntilde;o</label>
+                    <input type="number" class="form-control" @bind="_params.X" />
+                </div>
+
+                <div class="form-group mb-2">
+                    <label>1️⃣ Tasa de Pase (A1 %)</label>
+                    <input type="number" class="form-control" @bind="_params.A1" />
+                </div>
+
+                <div class="form-group mb-2">
+                    <label>1️⃣ Tasa de Abandono (B1 %)</label>
+                    <input type="number" class="form-control" @bind="_params.B1" />
+                </div>
+
+                <div class="form-group mb-2">
+                    <label>1️⃣ Tasa de Repetición (C1 %)</label>
+                    <input type="number" class="form-control" @bind="_params.C1" />
+                </div>
+
+                <div class="form-group mb-2">
+                    <label>📚 Tasa de Pase (Ai %)</label>
+                    <input type="number" class="form-control" @bind="_params.Ai" />
+                </div>
+
+                <div class="form-group mb-2">
+                    <label>📚 Tasa de Abandono (Bi %)</label>
+                    <input type="number" class="form-control" @bind="_params.Bi" />
+                </div>
+
+                <div class="form-group mb-2">
+                    <label>📚 Tasa de Repetición (Ci %)</label>
+                    <input type="number" class="form-control" @bind="_params.Ci" />
+                </div>
+
+                <div class="form-group mb-3">
+                    <label>⏳ Duración (Años)</label>
+                    <input type="number" class="form-control" @bind="_params.TotalYears" />
+                </div>
+
+                <div class="d-flex flex-column gap-2">
+                    <button class="btn @(_estado.EnEjecucion ? "btn-warning" : "btn-primary")"
+                            @onclick="ToggleSimulacion">
+                        @if (_estado.EnEjecucion)
+                        {
+                            <text>⏸ Pausar Simulación</text>
+                        }
+                        else
+                        {
+                            <text>▶ Iniciar Simulación</text>
+                        }
+                    </button>
+                    <button class="btn btn-secondary" @onclick="SimularPaso">⏭ Siguiente A&ntilde;o</button>
+                    <button class="btn btn-danger" @onclick="ReiniciarSimulacion">🔄 Reiniciar</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-8">
+            <div class="card p-3 shadow-sm">
+                <h5>📈 Resultados de la Simulacion</h5>
+                <hr />
+
+                <div class="row mb-3">
+                    <div class="col-md-4">
+                        <div class="card bg-primary text-white">
+                            <div class="card-body text-center p-2">
+                                <h6 class="card-title mb-1">A&ntilde;o Actual</h6>
+                                <h4 class="mb-0 fw-bold">@_estado.Year</h4>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card bg-success text-white">
+                            <div class="card-body text-center p-2">
+                                <h6 class="card-title mb-1">Total Matriculados</h6>
+                                <h4 class="mb-0 fw-bold">@((int)_estado.TotalMatriculados)</h4>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card bg-info text-white">
+                            <div class="card-body text-center p-2">
+                                <h6 class="card-title mb-1">Total Graduados</h6>
+                                <h4 class="mb-0 fw-bold">@((int)_estado.TotalGraduados)</h4>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-3">
+                    <h6>📊 Estudiantes por A&ntilde;o:</h6>
+                    <div class="row">
+                        @for (int i = 0; i < _params.TotalYears; i++)
+                        {
+                            <div class="col-md-4 mb-2">
+                                <div class="card">
+                                    <div class="card-body p-2">
+                                        <small class="fw-bold">Año @(i + 1)</small>
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <span class="fw-bold text-primary">@((int)_estado.EstudiantesPorYear[i])</span>
+                                            <div class="text-muted small">
+                                                <div>🔄 @((int)_estado.RepetidoresPorYear[i])</div>
+                                                <div>🆕 @((int)_estado.NuevosPorYear[i])</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+
+                <div class="mt-3">
+                    <h6>🔔 Alertas</h6>
+                    @if (_estado.Alertas.Count == 0)
+                    {
+                        <p class="text-muted">No hay alertas</p>
+                    }
+                    else
+                    {
+                        <div class="alert alert-warning">
+                            @foreach (var alerta in _estado.Alertas)
+                            {
+                                <div class="mb-1">@alerta</div>
+                            }
+                        </div>
+                    }
+                </div>
+
+                <div class="mt-3">
+                    <h6>💡 Recomendaciones</h6>
+                    @if (_estado.Recomendaciones.Count == 0)
+                    {
+                        <p class="text-muted">No hay recomendaciones aun</p>
+                    }
+                    else
+                    {
+                        <div class="alert alert-success">
+                            @foreach (var rec in _estado.Recomendaciones)
+                            {
+                                <div class="mb-1">@rec</div>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private ParametrosSimulacion _params = new();
+    private EstadoSimulacion _estado = new(5);
+    private CancellationTokenSource? _cts;
+
+    protected override void OnInitialized()
+    {
+        _params = SimulacionService.ObtenerParametros();
+        _estado = SimulacionService.ObtenerEstado();
+    }
+
+    private async Task ToggleSimulacion()
+    {
+        if (!_estado.EnEjecucion)
+        {
+            // Iniciar simulacion
+            _estado.EnEjecucion = true;
+            _cts = new CancellationTokenSource();
+
+            while (_estado.EnEjecucion && !_cts.Token.IsCancellationRequested)
+            {
+                SimulacionService.SimularYear();
+                _estado = SimulacionService.ObtenerEstado();
+                StateHasChanged();
+                await Task.Delay(_estado.VelocidadAnimacion);
+            }
+        }
+        else
+        {
+            // Pausar simulacion
+            _estado.EnEjecucion = false;
+            _cts?.Cancel();
+        }
+    }
+
+    private void SimularPaso()
+    {
+        SimulacionService.SimularYear();
+        _estado = SimulacionService.ObtenerEstado();
+    }
+
+    private void ReiniciarSimulacion()
+    {
+        _estado.EnEjecucion = false;
+        _cts?.Cancel();
+        SimulacionService.ReiniciarSimulacion();
+        SimulacionService.ActualizarParametros(_params);
+        _estado = SimulacionService.ObtenerEstado();
+    }
+
+    public void Dispose()
+    {
+        _cts?.Cancel();
+        _cts?.Dispose();
+    }
+}
